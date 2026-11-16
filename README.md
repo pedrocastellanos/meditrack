@@ -46,6 +46,8 @@ React Hook Form y Zod validan los formularios en el cliente para dar feedback in
 
 Ubicación: `backend/`. Express sirve la API bajo `/api`, Zod valida parámetros y cuerpos de las solicitudes, y Prisma conecta el dominio con SQLite. Las rutas se organizan en `src/routes/medicamentos.ts` y `src/routes/dashboard.ts`; el middleware centraliza respuestas de error. El seed de Prisma importa los datos demostrativos del frontend.
 
+El acceso se realiza mediante sesiones aleatorias persistidas como hashes en la base de datos y entregadas en una cookie HttpOnly/SameSite. Los roles son `CAJERO`, `ALMACENERO` y `ADMIN`; la API comprueba permisos en cada operación. El primer administrador se configura con `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` (al menos 12 caracteres) antes de iniciar el backend.
+
 Endpoints principales:
 
 | Método | Ruta | Función |

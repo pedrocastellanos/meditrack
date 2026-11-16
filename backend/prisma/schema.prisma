@@ -38,6 +38,43 @@ model Movimiento {
   fecha            String
   stockResultante  Int
   medicamento      Medicamento @relation(fields: [medicamentoId], references: [id], onDelete: Cascade)
+  usuarioId        String?
 
   @@index([medicamentoId, fecha])
+}
+
+model Usuario {
+  id           String    @id @default(cuid())
+  nombre       String
+  email        String    @unique
+  passwordHash String
+  rol          String
+  activo       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sesiones     Sesion[]
+}
+
+model Sesion {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  usuarioId String
+  expiraEn  DateTime
+  createdAt DateTime @default(now())
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, expiraEn])
+}
+
+model Auditoria {
+  id         String   @id @default(cuid())
+  usuarioId  String?
+  accion     String
+  entidad    String
+  entidadId  String?
+  detalle    String?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entidad, entidadId, createdAt])
 }

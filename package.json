@@ -7,6 +7,6 @@
     "dev:frontend": "pnpm --filter meditrack dev",
     "dev:backend": "pnpm --filter @meditrack/backend dev",
     "build": "pnpm --filter @meditrack/backend build && pnpm --filter meditrack build",
-    "test": "pnpm --filter meditrack test"
+    "test": "pnpm --parallel --filter meditrack --filter @meditrack/backend test"
   }
 }

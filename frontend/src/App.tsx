@@ -2,6 +2,7 @@ import { useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Link } from 'react-router'
 import { useMedicamentosStore } from '@/store/medicamentosStore'
 import { useThemeStore } from '@/store/themeStore'
+import { useAuthStore } from '@/store/authStore'
 import Navbar from '@/components/layout/Navbar'
 import PageContainer from '@/components/layout/PageContainer'
 
@@ -12,6 +13,7 @@ const NuevoMedicamento = lazy(() => import('@/pages/NuevoMedicamento'))
 const EditarMedicamento = lazy(() => import('@/pages/EditarMedicamento'))
 const Alertas = lazy(() => import('@/pages/Alertas'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
+const Login = lazy(() => import('@/pages/Login'))
 
 function LoadingFallback() {
   return (
@@ -25,11 +27,18 @@ export default function App() {
   const loadInitialData = useMedicamentosStore((s) => s.loadInitialData)
   const cargando = useMedicamentosStore((s) => s.cargando)
   const error = useMedicamentosStore((s) => s.error)
+  const usuario = useAuthStore((s) => s.usuario)
+  const verificando = useAuthStore((s) => s.verificando)
+  const verificarSesion = useAuthStore((s) => s.verificarSesion)
   const theme = useThemeStore((s) => s.theme)
 
   useEffect(() => {
-    loadInitialData()
-  }, [loadInitialData])
+    void verificarSesion()
+  }, [verificarSesion])
+
+  useEffect(() => {
+    if (usuario) void loadInitialData()
+  }, [usuario, loadInitialData])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -38,6 +47,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-teal-50/30 to-white dark:bg-gray-950 dark:from-gray-950 dark:to-gray-900 transition-colors duration-300">
+        {verificando ? <LoadingFallback /> : !usuario ? <Suspense fallback={<LoadingFallback />}><Login /></Suspense> : <>
         <Navbar />
         {cargando ? <LoadingFallback /> : error ? (
           <main className="mx-auto max-w-xl px-4 py-16 text-center">
@@ -91,6 +101,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>}
+        </>}
       </div>
     </BrowserRouter>
   )

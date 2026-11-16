@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router'
 import { useThemeStore } from '@/store/themeStore'
 import Icon from '@/components/ui/Icon'
+import { useAuthStore } from '@/store/authStore'
 
 const links = [
   { to: '/', label: 'Dashboard' },
@@ -11,6 +12,8 @@ const links = [
 export default function Navbar() {
   const theme = useThemeStore((s) => s.theme)
   const toggleTheme = useThemeStore((s) => s.toggleTheme)
+  const usuario = useAuthStore((s) => s.usuario)
+  const cerrarSesion = useAuthStore((s) => s.cerrarSesion)
 
   return (
     <nav className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-md shadow-lg shadow-gray-200/50 dark:shadow-black/20 sticky top-0 z-50 transition-colors duration-300 border-b border-gray-100 dark:border-gray-700">
@@ -40,13 +43,17 @@ export default function Navbar() {
             ))}
           </div>
 
-          <button
-            onClick={toggleTheme}
-            className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} className="w-5 h-5 text-gray-600 dark:text-gray-300" />
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-xs text-gray-500 sm:inline">{usuario?.nombre} · {usuario?.rol}</span>
+            <button onClick={() => void cerrarSesion()} className="rounded-lg px-2 py-2 text-xs text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700" aria-label="Cerrar sesión">Salir</button>
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} className="w-5 h-5 text-gray-600 dark:text-gray-300" />
+            </button>
+          </div>
         </div>
 
         <div className="md:hidden flex items-center justify-center gap-1 pb-2">

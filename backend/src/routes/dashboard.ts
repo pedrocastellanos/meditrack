@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
+import { requirePermission } from '../middleware/auth.js'
 
 export const dashboardRouter = Router()
 const daysUntil = (date: string) => Math.floor((new Date(`${date}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / 86_400_000)
@@ -15,7 +16,7 @@ dashboardRouter.get('/alertas', async (_req, res) => {
   })
 })
 
-dashboardRouter.get('/dashboard', async (_req, res) => {
+dashboardRouter.get('/dashboard', requirePermission('reports:inventory'), async (_req, res) => {
   const meds = await prisma.medicamento.findMany()
   const stockBajo = meds.filter(m => stockStatus(m.stock, m.stockMinimo) === 'bajo')
   const agotados = meds.filter(m => stockStatus(m.stock, m.stockMinimo) === 'agotado')

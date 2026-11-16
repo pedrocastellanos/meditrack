@@ -17,13 +17,17 @@ pnpm dev:backend
 
 Para iniciar la interfaz junto a la API, usa `pnpm dev` desde la raíz. El frontend usa `VITE_API_URL` (ejemplo en `frontend/.env.example`); por defecto apunta a `http://localhost:3000/api`.
 
-La API escucha en `http://localhost:3000`. Configure `DATABASE_URL`, `PORT` y `CORS_ORIGIN` en `backend/.env` según el entorno. La base SQLite se crea al ejecutar la migración.
+La API escucha en `http://localhost:3000`. Configure `DATABASE_URL`, `PORT`, `CORS_ORIGIN` y las credenciales iniciales `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` (mínimo 12 caracteres) en `backend/.env`. El usuario administrador se crea al primer arranque; el sistema no incluye una contraseña inicial conocida. La base SQLite se crea al ejecutar la migración.
 
 ## Endpoints
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/health` | Estado del servicio |
+| POST | `/api/auth/login` | Inicia sesión y crea cookie HttpOnly |
+| GET | `/api/auth/me` | Devuelve el usuario de la sesión |
+| POST | `/api/auth/logout` | Revoca la sesión actual |
+| GET/POST/PATCH | `/api/auth/users` | Administración de cuentas, solo ADMIN |
 | GET | `/api/medicamentos?search=&categoria=` | Listado, búsqueda y filtro por categoría; incluye historial |
 | GET | `/api/medicamentos/:id` | Detalle e historial cronológico |
 | POST | `/api/medicamentos` | Alta de medicamento |
