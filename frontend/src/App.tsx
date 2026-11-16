@@ -1,5 +1,5 @@
 import { useEffect, lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Link } from 'react-router'
+import { BrowserRouter, Routes, Route, Link, Navigate } from 'react-router'
 import { useMedicamentosStore } from '@/store/medicamentosStore'
 import { useThemeStore } from '@/store/themeStore'
 import { useAuthStore } from '@/store/authStore'
@@ -14,6 +14,8 @@ const EditarMedicamento = lazy(() => import('@/pages/EditarMedicamento'))
 const Alertas = lazy(() => import('@/pages/Alertas'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 const Login = lazy(() => import('@/pages/Login'))
+const POS = lazy(() => import('@/pages/POS'))
+const Usuarios = lazy(() => import('@/pages/Usuarios'))
 
 function LoadingFallback() {
   return (
@@ -56,7 +58,9 @@ export default function App() {
           </main>
         ) : <Suspense fallback={<LoadingFallback />}>
           <Routes>
-            <Route path="/" element={<PageContainer title="Panel de Control"><Dashboard /></PageContainer>} />
+            <Route path="/" element={usuario.rol === 'CAJERO' ? <Navigate to="/pos" replace /> : <PageContainer title="Panel de Control"><Dashboard /></PageContainer>} />
+            <Route path="/pos" element={usuario.rol === 'ALMACENERO' ? <Navigate to="/inventario" replace /> : <PageContainer title="Punto de venta"><POS /></PageContainer>} />
+            <Route path="/usuarios" element={usuario.rol !== 'ADMIN' ? <Navigate to="/inventario" replace /> : <PageContainer title="Gestión de usuarios"><Usuarios /></PageContainer>} />
             <Route path="/inventario" element={
               <PageContainer
                 title="Inventario de Medicamentos"

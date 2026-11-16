@@ -3,17 +3,17 @@ import { useThemeStore } from '@/store/themeStore'
 import Icon from '@/components/ui/Icon'
 import { useAuthStore } from '@/store/authStore'
 
-const links = [
-  { to: '/', label: 'Dashboard' },
-  { to: '/inventario', label: 'Inventario' },
-  { to: '/alertas', label: 'Alertas' }
-]
-
 export default function Navbar() {
   const theme = useThemeStore((s) => s.theme)
   const toggleTheme = useThemeStore((s) => s.toggleTheme)
   const usuario = useAuthStore((s) => s.usuario)
   const cerrarSesion = useAuthStore((s) => s.cerrarSesion)
+  const links = [
+    ...(usuario?.rol === 'CAJERO' ? [{ to: '/pos', label: 'Punto de venta' }] : [{ to: '/', label: 'Dashboard' }]),
+    { to: '/inventario', label: 'Inventario' },
+    { to: '/alertas', label: 'Alertas' },
+    ...(usuario?.rol === 'ADMIN' ? [{ to: '/pos', label: 'POS' }, { to: '/usuarios', label: 'Usuarios' }] : [])
+  ]
 
   return (
     <nav className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-md shadow-lg shadow-gray-200/50 dark:shadow-black/20 sticky top-0 z-50 transition-colors duration-300 border-b border-gray-100 dark:border-gray-700">

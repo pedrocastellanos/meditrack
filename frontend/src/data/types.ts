@@ -25,6 +25,7 @@ export interface Medicamento {
   notas: string
   fechaRegistro: string
   historialMovimientos: Movimiento[]
+  codigoBarras?: string | null
 }
 
 export interface MedicamentoFormData {

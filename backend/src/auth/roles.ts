@@ -2,7 +2,7 @@ export const ROLES = ['CAJERO', 'ALMACENERO', 'ADMIN'] as const
 export type Role = typeof ROLES[number]
 
 export const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
-  CAJERO: ['inventory:read', 'sales:create', 'sales:read-own', 'sales:void-own', 'cash:manage-own', 'reports:own'],
+  CAJERO: ['inventory:read', 'sales:create', 'sales:read-own', 'sales:void-own', 'sales:return-own', 'cash:manage-own', 'reports:own'],
   ALMACENERO: ['inventory:read', 'inventory:create', 'inventory:update', 'inventory:receive', 'inventory:adjust', 'lots:manage', 'suppliers:manage', 'reports:inventory'],
   ADMIN: ['*']
 }

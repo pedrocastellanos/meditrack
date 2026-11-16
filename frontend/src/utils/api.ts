@@ -26,6 +26,9 @@ export const api = {
   session: () => request<{ user: { id: string; nombre: string; email: string; rol: 'CAJERO' | 'ALMACENERO' | 'ADMIN' } }>('/auth/me'),
   login: (email: string, password: string) => request<{ user: { id: string; nombre: string; email: string; rol: 'CAJERO' | 'ALMACENERO' | 'ADMIN' } }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
+  listarUsuarios: () => request<{ id: string; nombre: string; email: string; rol: string; activo: boolean; createdAt: string }[]>('/auth/users'),
+  crearUsuario: (data: { nombre: string; email: string; password: string; rol: 'CAJERO' | 'ALMACENERO' | 'ADMIN' }) => request('/auth/users', { method: 'POST', body: JSON.stringify(data) }),
+  actualizarUsuario: (id: string, data: { rol?: 'CAJERO' | 'ALMACENERO' | 'ADMIN'; activo?: boolean; password?: string }) => request(`/auth/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
   listarMedicamentos: () => request<Medicamento[]>('/medicamentos'),
   obtenerDashboard: () => request<{
     totalMedicamentos: number; totalUnidades: number; valorCompra: number; valorVenta: number
@@ -37,6 +40,16 @@ export const api = {
     inventarioRiesgo: number
   }>('/dashboard'),
   obtenerAlertas: () => request<{ stockBajo: Medicamento[]; agotados: Medicamento[]; vencidos: Medicamento[]; proximosVencer: Medicamento[] }>('/alertas'),
+  posConfig: () => request<{ moneda: string; impuestoPorcentaje: number; descuentoMaximoCajero: number }>('/pos/config'),
+  cajaActual: () => request<{ id: string; apertura: number; cierreEsperado: number; sucursalId: string; movimientos: { id: string; tipo: string; monto: number; motivo: string }[] } | null>('/pos/caja/actual'),
+  abrirCaja: (montoInicial: number) => request('/pos/caja/abrir', { method: 'POST', body: JSON.stringify({ montoInicial }) }),
+  cerrarCaja: (montoDeclarado: number) => request<{ diferencia: number }>('/pos/caja/cerrar', { method: 'POST', body: JSON.stringify({ montoDeclarado }) }),
+  registrarMovimientoCaja: (tipo: 'ENTRADA' | 'SALIDA', monto: number, motivo: string) => request('/pos/caja/movimientos', { method: 'POST', body: JSON.stringify({ tipo, monto, motivo }) }),
+  crearVenta: (data: { items: { medicamentoId: string; cantidad: number }[]; pagos: { metodo: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'; monto: number; referencia?: string }[]; descuentoPorcentaje: number; clienteNombre?: string; recetaRef?: string }) => request<Record<string, any>>('/pos/ventas', { method: 'POST', body: JSON.stringify(data) }),
+  listarVentas: () => request<Record<string, any>[]>('/pos/ventas'),
+  obtenerVenta: (id: string) => request<Record<string, any>>(`/pos/ventas/${encodeURIComponent(id)}`),
+  anularVenta: (id: string) => request(`/pos/ventas/${encodeURIComponent(id)}/anular`, { method: 'POST' }),
+  devolverVenta: (id: string, data: { motivo: string; metodoReembolso: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'; items: { detalleVentaId: string; cantidad: number }[] }) => request(`/pos/ventas/${encodeURIComponent(id)}/devoluciones`, { method: 'POST', body: JSON.stringify(data) }),
   crearMedicamento: (data: MedicamentoFormData) => request<Medicamento>('/medicamentos', { method: 'POST', body: JSON.stringify(data) }),
   actualizarMedicamento: (id: string, data: Partial<MedicamentoFormData>) => request<Medicamento>(`/medicamentos/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }),
   eliminarMedicamento: (id: string) => request<void>(`/medicamentos/${encodeURIComponent(id)}`, { method: 'DELETE' }),

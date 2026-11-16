@@ -24,9 +24,14 @@ model Medicamento {
   ubicacion          String      @default("")
   notas              String      @default("")
   fechaRegistro      String
+  codigoBarras       String?     @unique
   historialMovimientos Movimiento[]
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
+  inventarioSucursales StockSucursal[]
+  lotes              Lote[]
+  detallesVenta      DetalleVenta[]
+  detallesCompra     DetalleCompra[]
 }
 
 model Movimiento {
@@ -39,6 +44,8 @@ model Movimiento {
   stockResultante  Int
   medicamento      Medicamento @relation(fields: [medicamentoId], references: [id], onDelete: Cascade)
   usuarioId        String?
+  sucursalId       String?
+  loteId           String?
 
   @@index([medicamentoId, fecha])
 }
@@ -53,6 +60,8 @@ model Usuario {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   sesiones     Sesion[]
+  ventas       Venta[]
+  cajas        Caja[]
 }
 
 model Sesion {
@@ -77,4 +86,189 @@ model Auditoria {
   createdAt  DateTime @default(now())
 
   @@index([entidad, entidadId, createdAt])
+}
+
+model Sucursal {
+  id           String          @id @default(cuid())
+  nombre       String          @unique
+  activa       Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  stock        StockSucursal[]
+  lotes        Lote[]
+  ventas       Venta[]
+  cajas        Caja[]
+  compras      Compra[]
+}
+
+model StockSucursal {
+  id           String      @id @default(cuid())
+  medicamentoId String
+  sucursalId   String
+  cantidad     Int         @default(0)
+  medicamento  Medicamento @relation(fields: [medicamentoId], references: [id], onDelete: Cascade)
+  sucursal     Sucursal    @relation(fields: [sucursalId], references: [id], onDelete: Cascade)
+
+  @@unique([medicamentoId, sucursalId])
+  @@index([sucursalId, cantidad])
+}
+
+model Lote {
+  id               String      @id @default(cuid())
+  codigo           String
+  medicamentoId    String
+  sucursalId       String
+  cantidad         Int         @default(0)
+  fechaVencimiento String
+  costoUnitario    Float
+  medicamento      Medicamento @relation(fields: [medicamentoId], references: [id], onDelete: Cascade)
+  sucursal         Sucursal    @relation(fields: [sucursalId], references: [id], onDelete: Restrict)
+  createdAt        DateTime    @default(now())
+  compraItem       DetalleCompra?
+  ventaItems       DetalleVenta[]
+  devoluciones     DetalleDevolucion[]
+
+  @@unique([codigo, medicamentoId, sucursalId])
+  @@index([medicamentoId, fechaVencimiento, cantidad])
+}
+
+model Proveedor {
+  id        String    @id @default(cuid())
+  nombre    String
+  email     String?
+  telefono  String?
+  notas     String?
+  activo    Boolean   @default(true)
+  compras   Compra[]
+  createdAt DateTime  @default(now())
+}
+
+model Compra {
+  id          String         @id @default(cuid())
+  proveedorId String
+  sucursalId  String
+  usuarioId   String
+  total       Float
+  estado      String         @default("RECIBIDA")
+  fecha       DateTime       @default(now())
+  proveedor   Proveedor      @relation(fields: [proveedorId], references: [id], onDelete: Restrict)
+  sucursal    Sucursal       @relation(fields: [sucursalId], references: [id], onDelete: Restrict)
+  items       DetalleCompra[]
+}
+
+model DetalleCompra {
+  id               String      @id @default(cuid())
+  compraId         String
+  medicamentoId    String
+  loteId           String      @unique
+  cantidad         Int
+  costoUnitario    Float
+  compra           Compra      @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  medicamento      Medicamento @relation(fields: [medicamentoId], references: [id], onDelete: Restrict)
+  lote             Lote        @relation(fields: [loteId], references: [id], onDelete: Restrict)
+}
+
+model Venta {
+  id            String         @id @default(cuid())
+  numero        String         @unique
+  sucursalId    String
+  usuarioId     String
+  clienteNombre String?
+  subtotal      Float
+  descuento     Float          @default(0)
+  impuesto      Float          @default(0)
+  total         Float
+  moneda        String
+  estado        String         @default("COMPLETADA")
+  recetaRef     String?
+  fecha         DateTime       @default(now())
+  sucursal      Sucursal       @relation(fields: [sucursalId], references: [id], onDelete: Restrict)
+  usuario       Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  items         DetalleVenta[]
+  pagos         Pago[]
+  devoluciones  Devolucion[]
+  cajaMovimiento MovimientoCaja?
+
+  @@index([sucursalId, fecha, estado])
+  @@index([usuarioId, fecha])
+}
+
+model DetalleVenta {
+  id            String      @id @default(cuid())
+  ventaId       String
+  medicamentoId String
+  loteId        String?
+  nombre        String
+  cantidad      Int
+  precioUnitario Float
+  costoUnitario  Float         @default(0)
+  descuento     Float       @default(0)
+  total         Float
+  venta         Venta       @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  medicamento   Medicamento @relation(fields: [medicamentoId], references: [id], onDelete: Restrict)
+  lote          Lote?       @relation(fields: [loteId], references: [id], onDelete: Restrict)
+  devoluciones  DetalleDevolucion[]
+}
+
+model Pago {
+  id        String   @id @default(cuid())
+  ventaId   String
+  metodo    String
+  monto     Float
+  referencia String?
+  venta     Venta    @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Caja {
+  id             String          @id @default(cuid())
+  sucursalId     String
+  usuarioId      String
+  apertura       Float
+  cierreDeclarado Float?
+  cierreEsperado Float?
+  estado         String          @default("ABIERTA")
+  abiertaEn      DateTime        @default(now())
+  cerradaEn      DateTime?
+  sucursal       Sucursal        @relation(fields: [sucursalId], references: [id], onDelete: Restrict)
+  usuario        Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  movimientos    MovimientoCaja[]
+
+  @@index([sucursalId, estado])
+  @@index([usuarioId, abiertaEn])
+}
+
+model MovimientoCaja {
+  id        String   @id @default(cuid())
+  cajaId    String
+  ventaId   String?  @unique
+  tipo      String
+  monto     Float
+  motivo    String
+  caja      Caja     @relation(fields: [cajaId], references: [id], onDelete: Cascade)
+  venta     Venta?   @relation(fields: [ventaId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+}
+
+model Devolucion {
+  id          String               @id @default(cuid())
+  ventaId     String
+  usuarioId   String
+  motivo      String
+  total       Float
+  metodoReembolso String
+  fecha       DateTime             @default(now())
+  venta       Venta                @relation(fields: [ventaId], references: [id], onDelete: Restrict)
+  items       DetalleDevolucion[]
+}
+
+model DetalleDevolucion {
+  id             String        @id @default(cuid())
+  devolucionId   String
+  detalleVentaId String
+  loteId         String?
+  cantidad       Int
+  total          Float
+  devolucion     Devolucion    @relation(fields: [devolucionId], references: [id], onDelete: Cascade)
+  detalleVenta   DetalleVenta  @relation(fields: [detalleVentaId], references: [id], onDelete: Restrict)
+  lote           Lote?         @relation(fields: [loteId], references: [id], onDelete: Restrict)
 }
