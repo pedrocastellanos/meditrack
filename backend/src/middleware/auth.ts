@@ -8,6 +8,7 @@ export interface AuthenticatedUser {
   nombre: string
   email: string
   rol: string
+  sucursalId?: string | null
 }
 
 export const SESSION_COOKIE = 'meditrack_session'
@@ -23,7 +24,7 @@ export const authenticate: RequestHandler = async (req, res, next) => {
     res.status(401).json({ error: 'Sesión inválida o expirada' })
     return
   }
-  res.locals.user = { id: session.usuario.id, nombre: session.usuario.nombre, email: session.usuario.email, rol: session.usuario.rol } satisfies AuthenticatedUser
+  res.locals.user = { id: session.usuario.id, nombre: session.usuario.nombre, email: session.usuario.email, rol: session.usuario.rol, sucursalId: session.usuario.sucursalId } satisfies AuthenticatedUser
   next()
 }
 

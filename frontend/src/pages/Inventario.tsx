@@ -10,10 +10,12 @@ import Icon from '@/components/ui/Icon'
 import ToastContainer from '@/components/notificaciones/ToastContainer'
 import type { SortField } from '@/data/types'
 import { escaparCSV } from '@/utils/escaparCsV'
+import { useAuthStore } from '@/store/authStore'
 
 export default function Inventario() {
   const medicamentos = useMedicamentosStore((s) => s.medicamentos)
   const eliminarMedicamento = useMedicamentosStore((s) => s.eliminarMedicamento)
+  const rol = useAuthStore((s) => s.usuario?.rol)
   const { filtros, setFilter, limpiarFiltros, resultados: resultadosBase } = useFilter(medicamentos)
   const { notificaciones, notificar, eliminar } = useNotification()
   const [eliminarId, setEliminarId] = useState<string | null>(null)
@@ -237,7 +239,7 @@ export default function Inventario() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {resultados.map((m) => (
-            <MedicamentoCard key={m.id} medicamento={m} onDelete={handleDelete} />
+            <MedicamentoCard key={m.id} medicamento={m} onDelete={rol === 'ADMIN' ? handleDelete : undefined} />
           ))}
         </div>
       )}

@@ -8,7 +8,7 @@ Desde la raíz, cuando estén instaladas las dependencias:
 
 ```bash
 pnpm install
-Copy-Item backend/.env.example backend/.env
+# Copiar backend/.env.example a backend/.env y establecer email/clave admin
 pnpm --filter @meditrack/backend db:generate
 pnpm --filter @meditrack/backend exec prisma migrate dev --name init
 pnpm --filter @meditrack/backend db:seed
@@ -28,15 +28,29 @@ La API escucha en `http://localhost:3000`. Configure `DATABASE_URL`, `PORT`, `CO
 | GET | `/api/auth/me` | Devuelve el usuario de la sesión |
 | POST | `/api/auth/logout` | Revoca la sesión actual |
 | GET/POST/PATCH | `/api/auth/users` | Administración de cuentas, solo ADMIN |
+| GET/DELETE | `/api/auth/sessions` | Consultar o revocar sesiones |
+| POST | `/api/auth/password` | Cambio de contraseña con revocación de sesiones |
 | GET | `/api/medicamentos?search=&categoria=` | Listado, búsqueda y filtro por categoría; incluye historial |
 | GET | `/api/medicamentos/:id` | Detalle e historial cronológico |
 | POST | `/api/medicamentos` | Alta de medicamento |
 | PUT | `/api/medicamentos/:id` | Actualización parcial |
-| DELETE | `/api/medicamentos/:id` | Baja y eliminación de su historial asociado |
+| DELETE | `/api/medicamentos/:id` | Baja; se protege frente a ventas/compras históricas vinculadas |
 | POST | `/api/medicamentos/:id/movimientos` | Registrar entrada o salida atómica |
+| GET/POST/PATCH | `/api/sucursales`, `/api/lotes`, `/api/proveedores` | Gestión de locales, lotes y proveedores según rol |
+| POST/GET | `/api/compras` | Recepción de compras y consulta del historial |
+| POST/GET | `/api/sucursales/:id/transferencias`, `/api/transferencias` | Transferencias de inventario con trazabilidad de lotes |
+| POST/GET | `/api/pos/ventas` | Registrar ventas y consultar tickets propios/todos según rol |
+| POST | `/api/pos/ventas/:id/anular` | Anulación con motivo obligatorio |
+| POST | `/api/pos/ventas/:id/devoluciones` | Devoluciones parciales con motivo y medio de reembolso |
+| POST/GET | `/api/pos/caja/abrir`, `/actual`, `/movimientos`, `/cerrar` | Turnos de caja y arqueo |
 | GET | `/api/alertas` | Listas de stock bajo, agotados, vencidos y próximos a vencer |
-| GET | `/api/dashboard` | Indicadores, distribución por categoría y métricas financieras |
+| GET | `/api/dashboard` | Métricas administrativas |
+| GET | `/api/reportes/ventas`, `/api/reportes/inventario` | Reportes según rol/sucursal |
+| GET | `/api/auditoria` | Auditoría; solo ADMIN |
+| GET/POST | `/api/admin/backups` | Consultar y generar respaldos SQLite; solo ADMIN |
 
-Las altas y actualizaciones usan los campos definidos en `MedicamentoFormData`. El movimiento recibe `{ "tipo": "entrada" | "salida", "cantidad": 1, "motivo": "..." }`; las salidas sin stock suficiente responden con HTTP 422. Los errores de validación usan HTTP 400 y los recursos inexistentes HTTP 404.
+Las altas usan los campos definidos en `MedicamentoFormData`; el stock se aumenta mediante recepción/movimiento, no editando el medicamento. Las ventas se cobran solo con caja abierta, validan existencia de receta cuando corresponde, impiden descontar lotes vencidos y usan FEFO. Los pagos divididos deben sumar el total. Descuentos de cajero tienen un máximo configurable. Los errores de validación usan HTTP 400, recursos inexistentes HTTP 404, conflictos HTTP 409 y stock insuficiente HTTP 422.
 
-El seed carga de forma repetible los 15 medicamentos y sus movimientos demostrativos desde `frontend/src/data/initialData.ts`.
+El seed crea si faltan los 15 medicamentos, movimientos, la sucursal principal y el lote demostrativo desde `frontend/src/data/initialData.ts`; volverlo a ejecutar no reemplaza las existencias ya operativas.
+
+Las sesiones duran `SESSION_DAYS` (12 por defecto); el acceso usa cookie HttpOnly/SameSite y limita cinco intentos erróneos por IP cada quince minutos. Los respaldos se crean al iniciar el servidor y cada `BACKUP_INTERVAL_HOURS` (24 por defecto), además de poder generarlos manualmente; se guardan en `BACKUP_DIR` y el servicio conserva los diez más recientes. Moneda, impuesto y máximo de descuento se configuran con `CURRENCY`, `TAX_RATE_PERCENT` y `CASHIER_MAX_DISCOUNT_PERCENT`.

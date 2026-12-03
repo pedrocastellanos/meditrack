@@ -23,3 +23,16 @@ export function validatePayments(total: number, payments: { metodo: PaymentMetho
 export function enforceCashierDiscount(role: string, discountPercent: number, limit = 10) {
   if (role === 'CAJERO' && discountPercent > limit) throw Object.assign(new Error(`El descuento máximo para cajero es ${limit}%`), { status: 403 })
 }
+
+export function allocateFefo<T extends { id: string; cantidad: number; fechaVencimiento: string }>(lots: T[], quantity: number, today = new Date().toISOString().slice(0, 10)) {
+  let remaining = quantity
+  const allocation: { lotId: string; quantity: number }[] = []
+  for (const lot of [...lots].filter(l => l.cantidad > 0 && l.fechaVencimiento >= today).sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento))) {
+    if (!remaining) break
+    const count = Math.min(remaining, lot.cantidad)
+    allocation.push({ lotId: lot.id, quantity: count })
+    remaining -= count
+  }
+  if (remaining) throw Object.assign(new Error('No hay suficientes unidades vigentes por lote'), { status: 422 })
+  return allocation
+}

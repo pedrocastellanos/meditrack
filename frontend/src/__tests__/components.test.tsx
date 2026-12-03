@@ -1,9 +1,19 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { useMedicamentosStore } from '@/store/medicamentosStore'
 import HistorialMovimientos from '@/components/movimientos/HistorialMovimientos'
 import type { Movimiento } from '@/data/types'
 import Modal from '@/components/ui/Modal'
+
+const apiMocks = vi.hoisted(() => ({
+  listarMedicamentos: vi.fn(),
+  crearMedicamento: vi.fn(),
+  actualizarMedicamento: vi.fn(),
+  eliminarMedicamento: vi.fn(),
+  registrarMovimiento: vi.fn()
+}))
+
+vi.mock('@/utils/api', () => ({ api: apiMocks }))
 
 const mockMovimientos: Movimiento[] = [
   { id: 'm1', tipo: 'entrada', cantidad: 20, motivo: 'Compra a proveedor', fecha: '2025-01-01T10:00', stockResultante: 20 },

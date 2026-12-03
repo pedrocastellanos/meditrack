@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { Medicamento } from '@/data/types'
 import { formatCurrency, formatDate } from '@/utils/formatters'
 import { calcularEstadoStock, calcularEstadoVencimiento } from '@/utils/validators'
+import { useAuthStore } from '@/store/authStore'
 
 interface Props {
   medicamento: Medicamento
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function MedicamentoCard({ medicamento, onDelete }: Props) {
+  const puedeVerCostos = useAuthStore(state => state.usuario?.rol === 'ADMIN')
   const estadoStock = calcularEstadoStock(medicamento.stock, medicamento.stockMinimo)
   const estadoVenc = calcularEstadoVencimiento(medicamento.fechaVencimiento)
   const esVencido = estadoVenc === 'vencido'
@@ -88,10 +90,10 @@ export default function MedicamentoCard({ medicamento, onDelete }: Props) {
             <span className="text-gray-400">Registro</span>
             <p className="text-gray-600 dark:text-gray-300">{formatDate(medicamento.fechaRegistro)}</p>
           </div>
-          <div>
+          {puedeVerCostos && <div>
             <span className="text-gray-400">Margen</span>
             <p className="text-green-600 dark:text-green-400 font-medium">{margen.toFixed(0)}%</p>
-          </div>
+          </div>}
         </div>
         <div className="flex justify-end gap-2">
           <Link

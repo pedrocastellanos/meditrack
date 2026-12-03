@@ -11,6 +11,7 @@ describe('autorización por rol', () => {
 
   it('permite al almacenero registrar existencias, sin acceso administrativo', () => {
     expect(hasPermission('ALMACENERO', 'inventory:receive')).toBe(true)
+    expect(hasPermission('ALMACENERO', 'inventory:transfer')).toBe(true)
     expect(hasPermission('ALMACENERO', 'lots:manage')).toBe(true)
     expect(hasPermission('ALMACENERO', 'sales:create')).toBe(false)
     expect(hasPermission('ALMACENERO', 'users:manage')).toBe(false)

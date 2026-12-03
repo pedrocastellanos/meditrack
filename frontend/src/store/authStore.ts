@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { api } from '@/utils/api'
 
-export interface SessionUser { id: string; nombre: string; email: string; rol: 'CAJERO' | 'ALMACENERO' | 'ADMIN' }
+export interface SessionUser { id: string; nombre: string; email: string; rol: 'CAJERO' | 'ALMACENERO' | 'ADMIN'; sucursalId?: string | null }
 
 interface AuthState {
   usuario: SessionUser | null
@@ -24,7 +24,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     catch (error) { const message = error instanceof Error ? error.message : 'No se pudo iniciar sesión'; set({ error: message }); throw error }
   },
   cerrarSesion: async () => {
-    await api.logout()
-    set({ usuario: null, error: null })
+    try { await api.logout() }
+    finally { set({ usuario: null, error: null }) }
   }
 }))

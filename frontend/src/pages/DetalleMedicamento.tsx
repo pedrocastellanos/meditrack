@@ -5,10 +5,12 @@ import { calcularEstadoStock, calcularEstadoVencimiento } from '@/utils/validato
 import FormMovimiento from '@/components/movimientos/FormMovimiento'
 import HistorialMovimientos from '@/components/movimientos/HistorialMovimientos'
 import EmptyState from '@/components/ui/EmptyState'
+import { useAuthStore } from '@/store/authStore'
 
 export default function DetalleMedicamento() {
   const { id } = useParams<{ id: string }>()
   const medicamento = useMedicamentosStore((s) => s.medicamentos.find((m) => m.id === id))
+  const rol = useAuthStore((s) => s.usuario?.rol)
 
   if (!medicamento) {
     return (
@@ -41,12 +43,12 @@ export default function DetalleMedicamento() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white font-[family-name:var(--font-headline)]">{medicamento.nombre}</h1>
           <p className="text-gray-500 dark:text-gray-400">{medicamento.principioActivo}</p>
         </div>
-        <Link
+          {rol !== 'CAJERO' && <Link
           to={`/inventario/${medicamento.id}/editar`}
           className="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors text-sm text-center shadow-sm hover:shadow-md"
         >
           Editar Medicamento
-        </Link>
+          </Link>}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -92,10 +94,10 @@ export default function DetalleMedicamento() {
                 <span className="text-gray-400">Stock mínimo</span>
                 <p className="font-medium text-gray-900 dark:text-white">{medicamento.stockMinimo} uds</p>
               </div>
-              <div>
+              {rol === 'ADMIN' && <div>
                 <span className="text-gray-400">Precio compra</span>
                 <p className="font-medium text-gray-900 dark:text-white">{formatCurrency(medicamento.precioCompra)}</p>
-              </div>
+              </div>}
               <div>
                 <span className="text-gray-400">Precio venta</span>
                 <p className="font-medium text-gray-900 dark:text-white">{formatCurrency(medicamento.precioVenta)}</p>
@@ -125,10 +127,10 @@ export default function DetalleMedicamento() {
         </div>
 
         <div className="lg:col-span-1">
-          <FormMovimiento
+          {rol !== 'CAJERO' && <FormMovimiento
             medicamentoId={medicamento.id}
             stockActual={medicamento.stock}
-          />
+          />}
         </div>
       </div>
     </div>

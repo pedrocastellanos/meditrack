@@ -7,7 +7,7 @@ export const notFound: RequestHandler = (_req, res) => {
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof ZodError) {
-    res.status(400).json({ error: 'Datos inválidos', details: error.issues })
+    res.status(400).json({ error: 'Datos inválidos', details: error.issues.map(({ path, code, message }) => ({ path, code, message })) })
     return
   }
   if (error?.code === 'P2025') {
@@ -15,7 +15,11 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     return
   }
   if (error?.code === 'P2002') {
-    res.status(409).json({ error: 'Ya existe un medicamento con ese nombre' })
+    res.status(409).json({ error: 'Ya existe un registro con ese nombre o código' })
+    return
+  }
+  if (error?.code === 'P2003') {
+    res.status(409).json({ error: 'No se puede eliminar el registro porque está asociado a operaciones históricas' })
     return
   }
   if (error?.status === 422) {

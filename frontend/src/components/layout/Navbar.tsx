@@ -9,10 +9,13 @@ export default function Navbar() {
   const usuario = useAuthStore((s) => s.usuario)
   const cerrarSesion = useAuthStore((s) => s.cerrarSesion)
   const links = [
-    ...(usuario?.rol === 'CAJERO' ? [{ to: '/pos', label: 'Punto de venta' }] : [{ to: '/', label: 'Dashboard' }]),
+    ...(usuario?.rol === 'CAJERO' ? [{ to: '/pos', label: 'Punto de venta' }] : usuario?.rol === 'ADMIN' ? [{ to: '/', label: 'Dashboard' }] : []),
     { to: '/inventario', label: 'Inventario' },
     { to: '/alertas', label: 'Alertas' },
-    ...(usuario?.rol === 'ADMIN' ? [{ to: '/pos', label: 'POS' }, { to: '/usuarios', label: 'Usuarios' }] : [])
+    { to: '/ventas', label: 'Ventas' },
+    { to: '/cuenta', label: 'Mi cuenta' },
+    ...(usuario?.rol !== 'CAJERO' ? [{ to: '/abastecimiento', label: 'Abastecimiento' }] : []),
+    ...(usuario?.rol === 'ADMIN' ? [{ to: '/pos', label: 'POS' }, { to: '/reportes', label: 'Reportes' }, { to: '/auditoria', label: 'Auditoría' }, { to: '/usuarios', label: 'Usuarios' }] : [])
   ]
 
   return (

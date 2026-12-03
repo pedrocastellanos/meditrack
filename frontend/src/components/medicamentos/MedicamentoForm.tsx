@@ -1,10 +1,11 @@
 import { useForm } from '@/hooks/useForm'
 import { z } from 'zod'
-import type { Medicamento } from '@/data/types'
+import type { Medicamento, MedicamentoFormData } from '@/data/types'
 import { CATEGORIAS, PRESENTACIONES } from '@/data/constants'
 import { useMedicamentosStore } from '@/store/medicamentosStore'
 import { useNotification } from '@/hooks/useNotification'
 import ToastContainer from '@/components/notificaciones/ToastContainer'
+import { useAuthStore } from '@/store/authStore'
 
 const formSchema = z.object({
   nombre: z.string().min(3, 'Mínimo 3 caracteres'),
@@ -12,26 +13,24 @@ const formSchema = z.object({
   categoria: z.string().min(1, 'Seleccione una categoría'),
   presentacion: z.string().min(1, 'Seleccione una presentación'),
   laboratorio: z.string().min(1, 'Campo requerido'),
-  precioCompra: z.number().min(1, 'Debe ser mayor a 0'),
-  precioVenta: z.number().min(1, 'Debe ser mayor a 0'),
+  precioCompra: z.number().min(0, 'No puede ser negativo'),
+  precioVenta: z.number().min(0, 'No puede ser negativo'),
   stock: z.number().min(0, 'No puede ser negativo'),
   stockMinimo: z.number().min(0, 'No puede ser negativo'),
   fechaVencimiento: z.string().min(1, 'Campo requerido'),
   lote: z.string().min(4, 'Mínimo 4 caracteres'),
   requiereReceta: z.boolean(),
   ubicacion: z.string().optional(),
-  notas: z.string().optional()
+  notas: z.string().optional(),
+  codigoBarras: z.string().optional()
 })
 
 type MedicamentoFormValues = z.infer<typeof formSchema>
 
 const getSchema = (medicamentos: Medicamento[], excludeId?: string) =>
   formSchema.refine(
-    (data) => data.precioVenta > data.precioCompra,
+    (data) => data.precioVenta === 0 || data.precioCompra === 0 || data.precioVenta > data.precioCompra,
     { message: 'El precio de venta debe ser mayor al de compra', path: ['precioVenta'] }
-  ).refine(
-    (data) => data.stockMinimo <= data.stock,
-    { message: 'No puede ser superior al stock inicial', path: ['stockMinimo'] }
   ).refine(
     (data) => new Date(data.fechaVencimiento) > new Date(),
     { message: 'Debe ser una fecha futura', path: ['fechaVencimiento'] }
@@ -52,6 +51,7 @@ interface Props {
 
 export default function MedicamentoForm({ medicamento, onSubmitSuccess }: Props) {
   const medicamentos = useMedicamentosStore((s) => s.medicamentos)
+  const usuario = useAuthStore((s) => s.usuario)
   const agregarMedicamento = useMedicamentosStore((s) => s.agregarMedicamento)
   const actualizarMedicamento = useMedicamentosStore((s) => s.actualizarMedicamento)
   const { notificaciones, notificar, eliminar } = useNotification()
@@ -62,15 +62,16 @@ export default function MedicamentoForm({ medicamento, onSubmitSuccess }: Props)
     categoria: medicamento.categoria,
     presentacion: medicamento.presentacion,
     laboratorio: medicamento.laboratorio,
-    precioCompra: medicamento.precioCompra,
-    precioVenta: medicamento.precioVenta,
+    precioCompra: medicamento.precioCompra ?? 0,
+    precioVenta: medicamento.precioVenta ?? 0,
     stock: medicamento.stock,
     stockMinimo: medicamento.stockMinimo,
     fechaVencimiento: medicamento.fechaVencimiento,
     lote: medicamento.lote,
     requiereReceta: medicamento.requiereReceta,
     ubicacion: medicamento.ubicacion,
-    notas: medicamento.notas
+    notas: medicamento.notas,
+    codigoBarras: medicamento.codigoBarras ?? ''
   } : {
     nombre: '',
     principioActivo: '',
@@ -80,12 +81,13 @@ export default function MedicamentoForm({ medicamento, onSubmitSuccess }: Props)
     precioCompra: 0,
     precioVenta: 0,
     stock: 0,
-    stockMinimo: 5,
+    stockMinimo: usuario?.rol === 'ADMIN' ? 5 : 0,
     fechaVencimiento: '',
     lote: '',
     requiereReceta: false,
     ubicacion: '',
-    notas: ''
+    notas: '',
+    codigoBarras: ''
   }
 
   const {
@@ -102,14 +104,17 @@ export default function MedicamentoForm({ medicamento, onSubmitSuccess }: Props)
   const stockValue = watch('stock')
 
   const onSubmit = async (data: MedicamentoFormValues) => {
-    const formData = {
+    const formData: MedicamentoFormData = {
       ...data,
       ubicacion: data.ubicacion || '',
       notas: data.notas || ''
     }
     try {
       if (medicamento) {
-        await actualizarMedicamento(medicamento.id, formData)
+        const updateData: Partial<MedicamentoFormData> = { ...formData }
+        delete updateData.stock
+        if (usuario?.rol !== 'ADMIN') { delete updateData.precioCompra; delete updateData.precioVenta }
+        await actualizarMedicamento(medicamento.id, updateData)
         notificar('Medicamento actualizado correctamente', 'exito')
       } else {
         await agregarMedicamento(formData)
@@ -175,12 +180,12 @@ export default function MedicamentoForm({ medicamento, onSubmitSuccess }: Props)
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Precio de Compra ($)</label>
-              <input type="number" step="any" {...register('precioCompra', { valueAsNumber: true })} className={inputClass(!!errors.precioCompra)} />
+              {usuario?.rol === 'ADMIN' ? <input type="number" step="any" {...register('precioCompra', { valueAsNumber: true })} className={inputClass(!!errors.precioCompra)} /> : <p className="rounded border p-2 text-sm text-gray-500">Solo administrador</p>}
               {errors.precioCompra && <p className="text-red-500 text-xs mt-1">{errors.precioCompra.message}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Precio de Venta ($)</label>
-              <input type="number" step="any" {...register('precioVenta', { valueAsNumber: true })} className={inputClass(!!errors.precioVenta)} />
+              {usuario?.rol === 'ADMIN' ? <input type="number" step="any" {...register('precioVenta', { valueAsNumber: true })} className={inputClass(!!errors.precioVenta)} /> : medicamento ? <p className="rounded border p-2 text-sm">{medicamento.precioVenta}</p> : <p className="rounded border p-2 text-sm text-gray-500">Lo configurará un administrador</p>}
               {errors.precioVenta && <p className="text-red-500 text-xs mt-1">{errors.precioVenta.message}</p>}
             </div>
             <div className="md:col-span-2">
@@ -195,7 +200,8 @@ export default function MedicamentoForm({ medicamento, onSubmitSuccess }: Props)
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Stock Inicial</label>
-              <input type="number" {...register('stock', { valueAsNumber: true })} className={inputClass(!!errors.stock)} />
+              <input type="number" readOnly={!!medicamento || usuario?.rol !== 'ADMIN'} {...register('stock', { valueAsNumber: true })} className={inputClass(!!errors.stock)} />
+              {usuario?.rol !== 'ADMIN' && <p className="mt-1 text-xs text-gray-400">El stock se registra al recibir una compra.</p>}
               {errors.stock && <p className="text-red-500 text-xs mt-1">{errors.stock.message}</p>}
             </div>
             <div>
@@ -208,6 +214,10 @@ export default function MedicamentoForm({ medicamento, onSubmitSuccess }: Props)
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Lote</label>
               <input {...register('lote')} className={inputClass(!!errors.lote)} placeholder="Ej. LOT-2024-001" />
               {errors.lote && <p className="text-red-500 text-xs mt-1">{errors.lote.message}</p>}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Código de barras (opcional)</label>
+              <input {...register('codigoBarras')} className={inputClass(!!errors.codigoBarras)} placeholder="EAN/UPC" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha de Vencimiento</label>
