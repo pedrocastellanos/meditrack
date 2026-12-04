@@ -1,6 +1,6 @@
 # MediTrack API
 
-API REST para el inventario de medicamentos. Está implementada con Express 5, Prisma y SQLite, y utiliza los mismos nombres de campos del frontend.
+API REST para el inventario de medicamentos. Está implementada con Express 5, Prisma y PostgreSQL, y utiliza los mismos nombres de campos del frontend.
 
 ## Preparación
 
@@ -8,16 +8,24 @@ Desde la raíz, cuando estén instaladas las dependencias:
 
 ```bash
 pnpm install
-# Copiar backend/.env.example a backend/.env y establecer email/clave admin
+# Copiar .env.docker.example a .env y backend/.env.example a backend/.env
+# Iniciar db local: docker compose up -d db; igualar DATABASE_URL y POSTGRES_PASSWORD
+# Establecer email/clave admin en backend/.env
 pnpm --filter @meditrack/backend db:generate
-pnpm --filter @meditrack/backend exec prisma migrate dev --name init
+pnpm --filter @meditrack/backend db:migrate
 pnpm --filter @meditrack/backend db:seed
 pnpm dev:backend
 ```
 
+`db:migrate` aplica las migraciones versionadas en desarrollo. En producción, generar el cliente durante el proceso de build (`db:generate`) y aplicar las migraciones con `pnpm --filter @meditrack/backend db:deploy`; no crear migraciones en el servidor.
+
+Los importes activos se guardan como enteros en céntimos en PostgreSQL. La API conserva su contrato en unidades monetarias normales; la conversión se realiza en la capa Prisma. Las antiguas columnas `DOUBLE PRECISION` permanecen como columnas legadas no mapeadas.
+
+`pnpm --filter @meditrack/backend test` ejecuta las pruebas de API contra PostgreSQL aislado (`docker compose --profile test up -d --wait db-test`). El runner lee `TEST_DATABASE_URL` desde el `.env` raíz si existe y exige que el nombre de la base termine en `_test`. Para retirar solo ese servicio temporal: `docker compose --profile test rm -sf db-test`. `pnpm --filter @meditrack/backend typecheck` valida el TypeScript del backend sin emitir archivos.
+
 Para iniciar la interfaz junto a la API, usa `pnpm dev` desde la raíz. El frontend usa `VITE_API_URL` (ejemplo en `frontend/.env.example`); por defecto apunta a `http://localhost:3000/api`.
 
-La API escucha en `http://localhost:3000`. Configure `DATABASE_URL`, `PORT`, `CORS_ORIGIN` y las credenciales iniciales `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` (mínimo 12 caracteres) en `backend/.env`. El usuario administrador se crea al primer arranque; el sistema no incluye una contraseña inicial conocida. La base SQLite se crea al ejecutar la migración.
+La API escucha en `http://localhost:3000`. Configure `DATABASE_URL` (PostgreSQL), `PORT`, `CORS_ORIGIN` y las credenciales iniciales `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` (mínimo 12 caracteres) en `backend/.env`. El usuario administrador se crea al primer arranque; el sistema no incluye una contraseña inicial conocida. Inicie primero PostgreSQL y aplique las migraciones con Prisma.
 
 ## Endpoints
 
@@ -47,7 +55,7 @@ La API escucha en `http://localhost:3000`. Configure `DATABASE_URL`, `PORT`, `CO
 | GET | `/api/dashboard` | Métricas administrativas |
 | GET | `/api/reportes/ventas`, `/api/reportes/inventario` | Reportes según rol/sucursal |
 | GET | `/api/auditoria` | Auditoría; solo ADMIN |
-| GET/POST | `/api/admin/backups` | Consultar y generar respaldos SQLite; solo ADMIN |
+| GET/POST | `/api/admin/backups` | Consultar y generar volcados PostgreSQL con `pg_dump`; solo ADMIN |
 
 Las altas usan los campos definidos en `MedicamentoFormData`; el stock se aumenta mediante recepción/movimiento, no editando el medicamento. Las ventas se cobran solo con caja abierta, validan existencia de receta cuando corresponde, impiden descontar lotes vencidos y usan FEFO. Los pagos divididos deben sumar el total. Descuentos de cajero tienen un máximo configurable. Los errores de validación usan HTTP 400, recursos inexistentes HTTP 404, conflictos HTTP 409 y stock insuficiente HTTP 422.
 
