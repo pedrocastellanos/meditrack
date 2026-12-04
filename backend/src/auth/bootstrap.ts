@@ -5,6 +5,9 @@ export async function bootstrapAdmin() {
   const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase()
   const password = process.env.BOOTSTRAP_ADMIN_PASSWORD
   if (!email || !password) {
+    if (process.env.NODE_ENV === 'production' && await prisma.usuario.count() === 0) {
+      throw new Error('Configura BOOTSTRAP_ADMIN_EMAIL y BOOTSTRAP_ADMIN_PASSWORD para crear el primer administrador')
+    }
     console.warn('No se configuró BOOTSTRAP_ADMIN_EMAIL/PASSWORD; cree el administrador antes de operar el sistema.')
     return
   }
