@@ -3,10 +3,13 @@
   "private": true,
   "packageManager": "pnpm@12.4.2",
   "scripts": {
-    "dev": "pnpm --parallel --filter @meditrack/backend --filter meditrack dev",
-    "dev:frontend": "pnpm --filter meditrack dev",
-    "dev:backend": "pnpm --filter @meditrack/backend dev",
-    "build": "pnpm --filter @meditrack/backend build && pnpm --filter meditrack build",
-    "test": "pnpm --parallel --filter meditrack --filter @meditrack/backend test"
+    "dev": "pnpm --filter @meditrack/shared build && pnpm --parallel --filter @meditrack/backend --filter meditrack dev",
+    "dev:frontend": "pnpm --filter @meditrack/shared build && pnpm --filter meditrack dev",
+    "dev:backend": "pnpm --filter @meditrack/shared build && pnpm --filter @meditrack/backend dev",
+    "build": "pnpm --filter @meditrack/shared build && pnpm --filter @meditrack/backend db:generate && pnpm --filter @meditrack/backend build && pnpm --filter meditrack build",
+    "test": "pnpm typecheck && pnpm --parallel --filter meditrack --filter @meditrack/backend test",
+    "lint": "pnpm --filter meditrack lint",
+    "typecheck": "pnpm --filter @meditrack/backend typecheck && pnpm --filter meditrack typecheck",
+    "audit": "pnpm audit"
   }
 }

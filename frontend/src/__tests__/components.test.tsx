@@ -30,8 +30,9 @@ describe('HistorialMovimientos', () => {
   it('muestra los movimientos en orden cronológico inverso', () => {
     render(<HistorialMovimientos movimientos={mockMovimientos} />)
     const rows = screen.getAllByRole('row')
-    // La primera fila de datos (índice 1) debe ser m3 (la más reciente en reverse)
-    expect(rows.length).toBe(4) // header + 3 rows
+    expect(rows).toHaveLength(4)
+    const renderedDates = rows.slice(1).map(row => row.textContent?.match(/\d{2}\/\d{2}\/\d{4}/)?.[0])
+    expect(renderedDates).toEqual(['01/03/2025', '01/02/2025', '01/01/2025'])
   })
 
   it('distingue visualmente entradas y salidas', () => {
@@ -105,11 +106,15 @@ describe('useMedicamentosStore', () => {
       stockMinimo: 5,
       fechaVencimiento: '2027-06-01',
       lote: 'LOT-001',
+      codigoBarras: null,
       requiereReceta: false,
       ubicacion: 'A1',
       notas: ''
   }
-  const medicamento = { ...nuevoMedicamento, id: 'med-1', fechaRegistro: '2026-01-01', historialMovimientos: [] }
+  const medicamento = {
+    ...nuevoMedicamento, id: 'med-1', fechaRegistro: '2026-01-01', historialMovimientos: [],
+    estadoStock: 'normal' as const, estadoVencimiento: 'vigente' as const, diasParaVencer: 200
+  }
 
   it('carga el inventario persistido desde la API', async () => {
     apiMocks.listarMedicamentos.mockResolvedValue([medicamento])

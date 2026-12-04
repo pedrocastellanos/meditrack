@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { validarNombreUnico, calcularEstadoStock, calcularEstadoVencimiento } from '@/utils/validators'
+import { describe, it, expect } from 'vitest'
+import { validarNombreUnico } from '@/utils/validators'
 import type { Medicamento } from '@/data/types'
+import { diasHastaFecha, fechaVencimientoFutura, medicamentoUpdateSchema, normalizarNombre } from '@meditrack/shared'
 
 const mockMedicamentos: Medicamento[] = [
   {
@@ -8,7 +9,8 @@ const mockMedicamentos: Medicamento[] = [
     categoria: 'Analgésicos', presentacion: 'Tabletas', laboratorio: 'Bayer',
     precioCompra: 1000, precioVenta: 2500, stock: 10, stockMinimo: 5,
     fechaVencimiento: '2027-12-31', lote: 'LOT-001', requiereReceta: false,
-    ubicacion: 'A1', notas: '', fechaRegistro: '2024-01-01', historialMovimientos: []
+    ubicacion: 'A1', notas: '', fechaRegistro: '2024-01-01', historialMovimientos: [],
+    estadoStock: 'normal', estadoVencimiento: 'vigente', diasParaVencer: 200
   }
 ]
 
@@ -31,40 +33,20 @@ describe('validarNombreUnico', () => {
   })
 })
 
-describe('calcularEstadoStock', () => {
-  it('retorna agotado si stock es 0', () => {
-    expect(calcularEstadoStock(0, 5)).toBe('agotado')
+describe('validaciones compartidas', () => {
+  it('usa el día local y cuenta como cero días si vence hoy', () => {
+    const hoy = new Date(2025, 5, 1, 12, 0, 0)
+    expect(diasHastaFecha('2025-06-01', hoy)).toBe(0)
+    expect(fechaVencimientoFutura('2025-06-01', hoy)).toBe(false)
+    expect(fechaVencimientoFutura('2025-06-02', hoy)).toBe(true)
   })
 
-  it('retorna bajo si stock es menor al mínimo', () => {
-    expect(calcularEstadoStock(3, 5)).toBe('bajo')
+  it('no agrega defaults al parsear una actualización vacía', () => {
+    expect(medicamentoUpdateSchema.parse({})).toEqual({})
   })
 
-  it('retorna normal si stock >= mínimo', () => {
-    expect(calcularEstadoStock(10, 5)).toBe('normal')
-  })
-})
-
-describe('calcularEstadoVencimiento', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2025-06-01'))
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('retorna vencido si la fecha ya pasó', () => {
-    expect(calcularEstadoVencimiento('2025-05-01')).toBe('vencido')
-  })
-
-  it('retorna próximo a vencer si faltan 30 días o menos', () => {
-    expect(calcularEstadoVencimiento('2025-06-20')).toBe('próximo a vencer')
-    expect(calcularEstadoVencimiento('2025-06-15')).toBe('próximo a vencer')
-  })
-
-  it('retorna vigente si falta más de 30 días', () => {
-    expect(calcularEstadoVencimiento('2025-12-31')).toBe('vigente')
+  it('normaliza identidad sin distinguir mayúsculas ni formas Unicode', () => {
+    expect(normalizarNombre('  PARACETAMOL  ')).toBe(normalizarNombre('paracetamol'))
+    expect(normalizarNombre('Cafe\u0301')).toBe(normalizarNombre('Café'))
   })
 })

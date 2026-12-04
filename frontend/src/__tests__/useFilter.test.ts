@@ -9,21 +9,24 @@ const mockMedicamentos: Medicamento[] = [
     categoria: 'Analgésicos', presentacion: 'Tabletas', laboratorio: 'Bayer',
     precioCompra: 1000, precioVenta: 2500, stock: 10, stockMinimo: 5,
     fechaVencimiento: '2027-12-31', lote: 'LOT-001', requiereReceta: false,
-    ubicacion: 'A1', notas: '', fechaRegistro: '2024-01-01', historialMovimientos: []
+    ubicacion: 'A1', notas: '', fechaRegistro: '2024-01-01', historialMovimientos: [],
+    estadoStock: 'normal', estadoVencimiento: 'vigente', diasParaVencer: 200
   },
   {
     id: '2', nombre: 'Amoxicilina', principioActivo: 'Amoxicilina',
     categoria: 'Antibióticos', presentacion: 'Cápsulas', laboratorio: 'Roche',
     precioCompra: 2500, precioVenta: 5000, stock: 0, stockMinimo: 5,
     fechaVencimiento: '2026-06-15', lote: 'LOT-002', requiereReceta: true,
-    ubicacion: 'B1', notas: '', fechaRegistro: '2024-02-01', historialMovimientos: []
+    ubicacion: 'B1', notas: '', fechaRegistro: '2024-02-01', historialMovimientos: [],
+    estadoStock: 'agotado', estadoVencimiento: 'vencido', diasParaVencer: -171
   },
   {
     id: '3', nombre: 'Ibuprofeno', principioActivo: 'Ibuprofeno',
     categoria: 'Antiinflamatorios', presentacion: 'Cápsulas', laboratorio: 'Pfizer',
     precioCompra: 1800, precioVenta: 3500, stock: 3, stockMinimo: 8,
     fechaVencimiento: '2025-05-01', lote: 'LOT-003', requiereReceta: false,
-    ubicacion: 'A2', notas: '', fechaRegistro: '2024-03-01', historialMovimientos: []
+    ubicacion: 'A2', notas: '', fechaRegistro: '2024-03-01', historialMovimientos: [],
+    estadoStock: 'bajo', estadoVencimiento: 'vencido', diasParaVencer: -395
   }
 ]
 

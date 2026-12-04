@@ -7,6 +7,7 @@ import Navbar from '@/components/layout/Navbar'
 import PageContainer from '@/components/layout/PageContainer'
 import { api } from '@/utils/api'
 import { setCurrencyCode } from '@/utils/formatters'
+import NotificationProvider from '@/components/notificaciones/NotificationProvider'
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Inventario = lazy(() => import('@/pages/Inventario'))
@@ -49,7 +50,11 @@ export default function App() {
   useEffect(() => {
     const onUnauthorized = () => {
       useAuthStore.setState({ usuario: null, verificando: false })
-      useMedicamentosStore.setState({ medicamentos: [], cargando: false, error: null })
+      useMedicamentosStore.setState({
+        medicamentos: [], cargando: false, error: null,
+        dashboard: null, dashboardCargando: false, dashboardError: null,
+        alertas: null, alertasCargando: false, alertasError: null
+      })
     }
     window.addEventListener('meditrack:unauthorized', onUnauthorized)
     return () => window.removeEventListener('meditrack:unauthorized', onUnauthorized)
@@ -57,7 +62,11 @@ export default function App() {
 
   useEffect(() => {
     if (usuario) void loadInitialData()
-    else useMedicamentosStore.setState({ medicamentos: [], cargando: false, error: null })
+    else useMedicamentosStore.setState({
+      medicamentos: [], cargando: false, error: null,
+      dashboard: null, dashboardCargando: false, dashboardError: null,
+      alertas: null, alertasCargando: false, alertasError: null
+    })
   }, [usuario, loadInitialData])
 
   useEffect(() => {
@@ -70,15 +79,15 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <NotificationProvider>
       <div data-currency={currency} className="min-h-screen bg-gradient-to-br from-gray-50 via-teal-50/30 to-white dark:bg-gray-950 dark:from-gray-950 dark:to-gray-900 transition-colors duration-300">
         {verificando ? <LoadingFallback /> : !usuario ? <Suspense fallback={<LoadingFallback />}><Login /></Suspense> : <>
         <Navbar />
-        {cargando ? <LoadingFallback /> : error ? (
-          <main className="mx-auto max-w-xl px-4 py-16 text-center">
-            <p className="mb-4 text-red-600 dark:text-red-400">{error}</p>
-            <button onClick={() => void loadInitialData()} className="rounded-lg bg-teal-600 px-4 py-2 text-white hover:bg-teal-700">Reintentar conexión</button>
-          </main>
-        ) : <Suspense fallback={<LoadingFallback />}>
+        {error && <div role="alert" className="mx-auto mt-4 max-w-7xl px-4 text-sm text-red-700 dark:text-red-300">
+          {error} <button onClick={() => void loadInitialData()} className="underline">Reintentar</button>
+        </div>}
+        {cargando && <LoadingFallback />}
+        <Suspense fallback={<LoadingFallback />}>
           <Routes>
             <Route path="/" element={usuario.rol === 'ADMIN' ? <PageContainer title="Panel de Control"><Dashboard /></PageContainer> : <Navigate to={usuario.rol === 'CAJERO' ? '/pos' : '/abastecimiento'} replace />} />
             <Route path="/pos" element={usuario.rol === 'ALMACENERO' ? <Navigate to="/inventario" replace /> : <PageContainer title="Punto de venta"><POS /></PageContainer>} />
@@ -131,9 +140,10 @@ export default function App() {
             <Route path="/alertas" element={<PageContainer title="Alertas y Notificaciones"><Alertas /></PageContainer>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </Suspense>}
+        </Suspense>
         </>}
       </div>
+      </NotificationProvider>
     </BrowserRouter>
   )
 }
