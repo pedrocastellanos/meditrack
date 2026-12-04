@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router'
-import { api } from '@/utils/api'
+import { useMedicamentosStore } from '@/store/medicamentosStore'
 import { formatCurrency } from '@/utils/formatters'
 
 import StatsCard from '@/components/ui/StatsCard'
@@ -9,13 +9,20 @@ import DistribucionCategorias from '@/components/estadisticas/DistribucionCatego
 import AnalisisFinanciero from '@/components/estadisticas/AnalisisFinanciero'
 
 export default function Dashboard() {
-  const [stats, setStats] = useState<Awaited<ReturnType<typeof api.obtenerDashboard>> | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const cargarDashboard = useCallback(() => { void api.obtenerDashboard().then((result) => { setStats(result); setError(null) }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No se pudieron cargar las estadísticas')) }, [])
-  useEffect(cargarDashboard, [])
+  const stats = useMedicamentosStore(state => state.dashboard)
+  const error = useMedicamentosStore(state => state.dashboardError)
+  const cargando = useMedicamentosStore(state => state.dashboardCargando)
+  const cachedDashboard = useMedicamentosStore(state => state.dashboard)
+  const loadDashboard = useMedicamentosStore(state => state.loadDashboard)
+  useEffect(() => {
+    if (cachedDashboard) return
+    const controller = new AbortController()
+    void loadDashboard(controller.signal)
+    return () => controller.abort()
+  }, [cachedDashboard, loadDashboard])
 
-  if (error) return <div className="py-8 text-center text-sm text-red-600">{error} <button onClick={cargarDashboard} className="underline">Reintentar</button></div>
-  if (!stats) return <p className="py-8 text-center text-sm text-gray-500">Cargando estadísticas…</p>
+  if (error) return <div className="py-8 text-center text-sm text-red-600">{error} <button onClick={() => void loadDashboard()} className="underline">Reintentar</button></div>
+  if (cargando || !stats) return <p className="py-8 text-center text-sm text-gray-500">Cargando estadísticas…</p>
 
   return (
     <div className="space-y-6">

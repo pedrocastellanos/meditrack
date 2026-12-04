@@ -27,7 +27,7 @@ export default function HistorialMovimientos({ movimientos }: Props) {
           </tr>
         </thead>
         <tbody>
-          {[...movimientos].reverse().map((m) => (
+          {[...movimientos].sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha)).map((m) => (
             <tr key={m.id} className="border-b border-gray-100 dark:border-gray-700/50">
               <td className="py-2 text-gray-900 dark:text-gray-200">{formatDateTime(m.fecha)}</td>
               <td className="py-2">

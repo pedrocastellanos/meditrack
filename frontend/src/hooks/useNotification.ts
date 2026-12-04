@@ -1,4 +1,5 @@
-import { useState, useCallback } from 'react'
+import { useCallback } from 'react'
+import { create } from 'zustand'
 
 export type TipoNotificacion = 'exito' | 'advertencia' | 'error'
 
@@ -8,26 +9,31 @@ export interface Notificacion {
   tipo: TipoNotificacion
 }
 
-const colores: Record<TipoNotificacion, string> = {
-  exito: 'bg-green-500 text-white',
-  advertencia: 'bg-yellow-500 text-black',
-  error: 'bg-red-500 text-white'
+interface NotificationState {
+  notificaciones: Notificacion[]
+  agregar: (mensaje: string, tipo: TipoNotificacion) => string
+  eliminar: (id: string) => void
 }
 
+const useNotificationStore = create<NotificationState>((set) => ({
+  notificaciones: [],
+  agregar: (mensaje, tipo) => {
+    const id = `notif-${crypto.randomUUID()}`
+    set(state => ({ notificaciones: [...state.notificaciones, { id, mensaje, tipo }] }))
+    return id
+  },
+  eliminar: id => set(state => ({ notificaciones: state.notificaciones.filter(n => n.id !== id) }))
+}))
+
 export function useNotification() {
-  const [notificaciones, setNotificaciones] = useState<Notificacion[]>([])
+  const notificaciones = useNotificationStore(state => state.notificaciones)
+  const agregar = useNotificationStore(state => state.agregar)
+  const eliminar = useNotificationStore(state => state.eliminar)
 
   const notificar = useCallback((mensaje: string, tipo: TipoNotificacion) => {
-    const id = `notif-${Date.now()}`
-    setNotificaciones((prev) => [...prev, { id, mensaje, tipo }])
-    setTimeout(() => {
-      setNotificaciones((prev) => prev.filter((n) => n.id !== id))
-    }, 4000)
-  }, [])
+    const id = agregar(mensaje, tipo)
+    window.setTimeout(() => eliminar(id), 4000)
+  }, [agregar, eliminar])
 
-  const eliminar = useCallback((id: string) => {
-    setNotificaciones((prev) => prev.filter((n) => n.id !== id))
-  }, [])
-
-  return { notificaciones, notificar, eliminar, colores }
+  return { notificaciones, notificar, eliminar }
 }

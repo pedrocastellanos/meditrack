@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import type { Medicamento } from '@/data/types'
 import { formatCurrency, formatDate } from '@/utils/formatters'
-import { calcularEstadoStock, calcularEstadoVencimiento } from '@/utils/validators'
+import { useAuthStore } from '@/store/authStore'
 
 interface Props {
   medicamento: Medicamento
@@ -9,15 +9,16 @@ interface Props {
 }
 
 export default function MedicamentoCard({ medicamento, onDelete }: Props) {
-  const estadoStock = calcularEstadoStock(medicamento.stock, medicamento.stockMinimo)
-  const estadoVenc = calcularEstadoVencimiento(medicamento.fechaVencimiento)
+  const puedeVerCostos = useAuthStore(state => state.usuario?.rol === 'ADMIN')
+  const estadoStock = medicamento.estadoStock
+  const estadoVenc = medicamento.estadoVencimiento
   const esVencido = estadoVenc === 'vencido'
   const esProximoVencer = estadoVenc === 'próximo a vencer'
   const stockBajo = estadoStock === 'bajo'
   const agotado = estadoStock === 'agotado'
 
   const cardClass = esVencido
-    ? 'opacity-60 border-red-300 dark:border-red-800'
+    ? 'border-2 border-red-500 dark:border-red-500'
     : 'border-gray-200 dark:border-gray-700'
 
   const stockBadge = agotado
@@ -32,8 +33,9 @@ export default function MedicamentoCard({ medicamento, onDelete }: Props) {
     ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300'
     : 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
 
-  const margen = medicamento.precioCompra > 0
-    ? ((medicamento.precioVenta - medicamento.precioCompra) / medicamento.precioCompra) * 100
+  const precioCompra = medicamento.precioCompra ?? 0
+  const margen = precioCompra > 0
+    ? ((medicamento.precioVenta - precioCompra) / precioCompra) * 100
     : 0
 
   return (
@@ -88,10 +90,10 @@ export default function MedicamentoCard({ medicamento, onDelete }: Props) {
             <span className="text-gray-400">Registro</span>
             <p className="text-gray-600 dark:text-gray-300">{formatDate(medicamento.fechaRegistro)}</p>
           </div>
-          <div>
+          {puedeVerCostos && <div>
             <span className="text-gray-400">Margen</span>
             <p className="text-green-600 dark:text-green-400 font-medium">{margen.toFixed(0)}%</p>
-          </div>
+          </div>}
         </div>
         <div className="flex justify-end gap-2">
           <Link

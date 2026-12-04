@@ -3,12 +3,48 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-headline: 'Sora', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: Arial, Helvetica, ui-sans-serif, system-ui, sans-serif;
+  --font-headline: Arial, Helvetica, ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   font-family: var(--font-sans);
+  color: #111827;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  color: #f3f4f6;
+}
+
+input,
+select,
+textarea {
+  color: inherit;
+}
+
+::placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+.dark .text-gray-500 {
+  color: #9ca3af;
+}
+
+.dark .text-teal-700 {
+  color: #5eead4;
+}
+
+.dark .text-green-700 {
+  color: #86efac;
+}
+
+.dark .text-red-600 {
+  color: #f87171;
 }
 
 h1, h2, h3, h4, h5, h6 {

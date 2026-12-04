@@ -1,6 +1,15 @@
 packages:
   - frontend
   - backend
+  - shared
+catalog:
+  typescript: ~6.0.2
+  zod: ^4.4.3
+overrides:
+  cross-spawn: ^7.1.0
+  deepmerge-ts: ^8.0.0
+  effect: ^3.22.1
+  minimatch: ^11.0.8
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true

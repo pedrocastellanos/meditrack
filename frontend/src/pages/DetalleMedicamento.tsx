@@ -1,14 +1,51 @@
 import { useParams, Link } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
 import { useMedicamentosStore } from '@/store/medicamentosStore'
 import { formatCurrency } from '@/utils/formatters'
-import { calcularEstadoStock, calcularEstadoVencimiento } from '@/utils/validators'
 import FormMovimiento from '@/components/movimientos/FormMovimiento'
 import HistorialMovimientos from '@/components/movimientos/HistorialMovimientos'
 import EmptyState from '@/components/ui/EmptyState'
+import { useAuthStore } from '@/store/authStore'
+import { api } from '@/utils/api'
+import type { Movimiento } from '@/data/types'
 
 export default function DetalleMedicamento() {
   const { id } = useParams<{ id: string }>()
   const medicamento = useMedicamentosStore((s) => s.medicamentos.find((m) => m.id === id))
+  const rol = useAuthStore((s) => s.usuario?.rol)
+  const [movimientos, setMovimientos] = useState<Movimiento[]>([])
+  const [historyPage, setHistoryPage] = useState(0)
+  const [historyTotal, setHistoryTotal] = useState(0)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState('')
+  const [historyRefresh, setHistoryRefresh] = useState(0)
+
+  useEffect(() => {
+    setHistoryPage(0)
+    setMovimientos([])
+    setHistoryTotal(0)
+    setHistoryError('')
+  }, [id])
+
+  useEffect(() => {
+    if (!id) return
+    let active = true
+    setHistoryLoading(true)
+    setHistoryError('')
+    void api.listarMovimientosMedicamento(id, historyPage).then(result => {
+      if (!active) return
+      setMovimientos(current => historyPage === 0 ? result.items : [...current, ...result.items])
+      setHistoryTotal(result.total)
+    }).catch(error => {
+      if (active) setHistoryError(error instanceof Error ? error.message : 'No se pudo cargar el historial')
+    }).finally(() => { if (active) setHistoryLoading(false) })
+    return () => { active = false }
+  }, [id, historyPage, historyRefresh])
+
+  const refreshHistory = useCallback(() => {
+    setHistoryPage(0)
+    setHistoryRefresh(current => current + 1)
+  }, [])
 
   if (!medicamento) {
     return (
@@ -20,8 +57,8 @@ export default function DetalleMedicamento() {
     )
   }
 
-  const estadoStock = calcularEstadoStock(medicamento.stock, medicamento.stockMinimo)
-  const estadoVenc = calcularEstadoVencimiento(medicamento.fechaVencimiento)
+  const estadoStock = medicamento.estadoStock
+  const estadoVenc = medicamento.estadoVencimiento
 
   const stockBadge = estadoStock === 'agotado' ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
     : estadoStock === 'bajo' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300'
@@ -41,12 +78,12 @@ export default function DetalleMedicamento() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white font-[family-name:var(--font-headline)]">{medicamento.nombre}</h1>
           <p className="text-gray-500 dark:text-gray-400">{medicamento.principioActivo}</p>
         </div>
-        <Link
+          {rol !== 'CAJERO' && <Link
           to={`/inventario/${medicamento.id}/editar`}
           className="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors text-sm text-center shadow-sm hover:shadow-md"
         >
           Editar Medicamento
-        </Link>
+          </Link>}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -92,10 +129,10 @@ export default function DetalleMedicamento() {
                 <span className="text-gray-400">Stock mínimo</span>
                 <p className="font-medium text-gray-900 dark:text-white">{medicamento.stockMinimo} uds</p>
               </div>
-              <div>
+              {rol === 'ADMIN' && <div>
                 <span className="text-gray-400">Precio compra</span>
-                <p className="font-medium text-gray-900 dark:text-white">{formatCurrency(medicamento.precioCompra)}</p>
-              </div>
+                <p className="font-medium text-gray-900 dark:text-white">{formatCurrency(medicamento.precioCompra ?? 0)}</p>
+              </div>}
               <div>
                 <span className="text-gray-400">Precio venta</span>
                 <p className="font-medium text-gray-900 dark:text-white">{formatCurrency(medicamento.precioVenta)}</p>
@@ -120,15 +157,19 @@ export default function DetalleMedicamento() {
 
           <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Historial de Movimientos</h2>
-            <HistorialMovimientos movimientos={medicamento.historialMovimientos} />
+            {historyError && <p role="alert" className="mb-3 text-sm text-red-600">{historyError}</p>}
+            <HistorialMovimientos movimientos={movimientos} />
+            {historyLoading && <p role="status" className="mt-3 text-center text-sm text-gray-500">Cargando movimientos…</p>}
+            {!historyLoading && movimientos.length < historyTotal && <button type="button" onClick={() => setHistoryPage(current => current + 1)} className="mt-3 w-full rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">Cargar movimientos anteriores</button>}
           </div>
         </div>
 
         <div className="lg:col-span-1">
-          <FormMovimiento
+          {rol !== 'CAJERO' && <FormMovimiento
             medicamentoId={medicamento.id}
             stockActual={medicamento.stock}
-          />
+            onSuccess={refreshHistory}
+          />}
         </div>
       </div>
     </div>

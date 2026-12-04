@@ -1,19 +1,25 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api } from '@/utils/api'
-import type { Medicamento } from '@/data/types'
+import { useEffect } from 'react'
+import { useMedicamentosStore } from '@/store/medicamentosStore'
 import { formatDate } from '@/utils/formatters'
 import { Link } from 'react-router'
 import Icon from '@/components/ui/Icon'
 import type { IconName } from '@/components/ui/Icon'
 
 export default function Alertas() {
-  const [alertas, setAlertas] = useState<{ stockBajo: Medicamento[]; agotados: Medicamento[]; vencidos: Medicamento[]; proximosVencer: Medicamento[] } | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const cargarAlertas = useCallback(() => { void api.obtenerAlertas().then((result) => { setAlertas(result); setError(null) }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'No se pudieron cargar las alertas')) }, [])
-  useEffect(cargarAlertas, [])
+  const alertas = useMedicamentosStore(state => state.alertas)
+  const error = useMedicamentosStore(state => state.alertasError)
+  const cargando = useMedicamentosStore(state => state.alertasCargando)
+  const cachedAlertas = useMedicamentosStore(state => state.alertas)
+  const loadAlertas = useMedicamentosStore(state => state.loadAlertas)
+  useEffect(() => {
+    if (cachedAlertas) return
+    const controller = new AbortController()
+    void loadAlertas(controller.signal)
+    return () => controller.abort()
+  }, [cachedAlertas, loadAlertas])
 
-  if (error) return <div className="py-8 text-center text-sm text-red-600">{error} <button onClick={cargarAlertas} className="underline">Reintentar</button></div>
-  if (!alertas) return <p className="py-8 text-center text-sm text-gray-500">Cargando alertas…</p>
+  if (error) return <div className="py-8 text-center text-sm text-red-600">{error} <button onClick={() => void loadAlertas()} className="underline">Reintentar</button></div>
+  if (cargando || !alertas) return <p className="py-8 text-center text-sm text-gray-500">Cargando alertas…</p>
 
   const secciones: { titulo: string; items: typeof alertas.stockBajo; icono: IconName }[] = [
     { titulo: 'Stock Bajo', items: alertas.stockBajo, icono: 'warning' },

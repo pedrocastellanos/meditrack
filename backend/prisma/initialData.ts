@@ -1,4 +1,10 @@
-import type { Medicamento } from '@/data/types'
+import type { MedicamentoFormData, Movimiento } from '@meditrack/shared'
+
+type MedicamentoInicial = MedicamentoFormData & {
+  id: string
+  fechaRegistro: string
+  historialMovimientos: Movimiento[]
+}
 
 const hoy = new Date()
 const dentroDe = (dias: number) => {
@@ -7,7 +13,7 @@ const dentroDe = (dias: number) => {
   return d.toISOString().split('T')[0]
 }
 
-export const medicamentosIniciales: Medicamento[] = [
+export const medicamentosIniciales: MedicamentoInicial[] = [
   {
     id: 'med-001',
     nombre: 'Paracetamol 500mg',

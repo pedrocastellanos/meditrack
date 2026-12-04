@@ -1,6 +1,5 @@
-import { useMemo, useReducer, useCallback } from 'react'
+import { useMemo, useReducer, useCallback, useState } from 'react'
 import type { Medicamento, SortField, SortDirection } from '@/data/types'
-import { calcularEstadoStock, calcularEstadoVencimiento } from '@/utils/validators'
 
 interface FilterState {
   texto: string
@@ -26,6 +25,12 @@ const initialFilterState: FilterState = {
   sortDirection: 'asc'
 }
 
+const parsePrecio = (raw: string): number | null => {
+  if (!raw.trim()) return null
+  const parsed = Number(raw.replace(/,/g, '.'))
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
+}
+
 type FilterAction =
   | { type: 'SET_FILTER'; key: keyof FilterState; value: FilterState[keyof FilterState] }
   | { type: 'CLEAR' }
@@ -43,6 +48,8 @@ function filterReducer(state: FilterState, action: FilterAction): FilterState {
 
 export function useFilter(medicamentos: Medicamento[]) {
   const [filtros, dispatch] = useReducer(filterReducer, initialFilterState)
+  const [precioMinInput, setPrecioMinInputState] = useState('')
+  const [precioMaxInput, setPrecioMaxInputState] = useState('')
 
   const setFilter = useCallback(<K extends keyof FilterState>(key: K, value: FilterState[K]) => {
     dispatch({ type: 'SET_FILTER', key, value })
@@ -50,7 +57,23 @@ export function useFilter(medicamentos: Medicamento[]) {
 
   const limpiarFiltros = useCallback(() => {
     dispatch({ type: 'CLEAR' })
+    setPrecioMinInputState('')
+    setPrecioMaxInputState('')
   }, [])
+
+  const cambiarPrecioMin = useCallback((raw: string) => {
+    setPrecioMinInputState(raw)
+    const parsed = parsePrecio(raw)
+    setFilter('precioMin', raw.trim() === '' ? 0 : parsed ?? 0)
+  }, [setFilter])
+  const cambiarPrecioMax = useCallback((raw: string) => {
+    setPrecioMaxInputState(raw)
+    const parsed = parsePrecio(raw)
+    setFilter('precioMax', raw.trim() === '' ? Infinity : parsed ?? Infinity)
+  }, [setFilter])
+  const precioMinInvalido = precioMinInput !== '' && parsePrecio(precioMinInput) === null
+  const precioMaxInvalido = precioMaxInput !== '' && parsePrecio(precioMaxInput) === null
+  const rangoPrecioInvalido = !precioMinInvalido && !precioMaxInvalido && filtros.precioMin > filtros.precioMax
 
   // useMemo: el filtrado y ordenamiento son operaciones O(n log n). Se memoiza
   // contra [medicamentos, filtros] para solo re-ejecutar cuando los datos o criterios cambian.
@@ -58,11 +81,12 @@ export function useFilter(medicamentos: Medicamento[]) {
     let items = [...medicamentos]
 
     if (filtros.texto) {
-      const t = filtros.texto.toLowerCase()
+      const t = filtros.texto.toLowerCase().trim()
       items = items.filter((m) =>
         m.nombre.toLowerCase().includes(t) ||
         m.principioActivo.toLowerCase().includes(t) ||
-        m.laboratorio.toLowerCase().includes(t)
+        m.laboratorio.toLowerCase().includes(t) ||
+        (m.codigoBarras ?? '').toLowerCase().includes(t)
       )
     }
 
@@ -71,11 +95,11 @@ export function useFilter(medicamentos: Medicamento[]) {
     }
 
     if (filtros.estadoStock) {
-      items = items.filter((m) => calcularEstadoStock(m.stock, m.stockMinimo) === filtros.estadoStock)
+      items = items.filter((m) => m.estadoStock === filtros.estadoStock)
     }
 
     if (filtros.estadoVencimiento) {
-      items = items.filter((m) => calcularEstadoVencimiento(m.fechaVencimiento) === filtros.estadoVencimiento)
+      items = items.filter((m) => m.estadoVencimiento === filtros.estadoVencimiento)
     }
 
     if (filtros.requiereReceta) {
@@ -104,5 +128,9 @@ export function useFilter(medicamentos: Medicamento[]) {
     return items
   }, [medicamentos, filtros])
 
-  return { filtros, setFilter, limpiarFiltros, resultados }
+  return {
+    filtros, setFilter, limpiarFiltros, resultados,
+    precioMinInput, precioMaxInput, cambiarPrecioMin, cambiarPrecioMax,
+    precioMinInvalido, precioMaxInvalido, rangoPrecioInvalido
+  }
 }

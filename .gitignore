@@ -25,3 +25,9 @@ dist-ssr
 
 ./*/node_modules
 .agents/
+.env
+.env.*
+!.env.example
+!.env.docker.example
+*.db
+*.db-journal
